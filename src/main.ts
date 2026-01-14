@@ -29,16 +29,25 @@ async function bootstrap() {
         const port = appConfig.port;
         await app.listen(port);
 
+        const warnings: string[] = [];
+        if (!appConfig.namespace) {
+            warnings.push('⚠️  WARNING: NAMESPACE is not set');
+        }
+        if (!appConfig.serverType) {
+            warnings.push('⚠️  WARNING: SERVER_TYPE is not set');
+        }
+
         console.log(`
-    ========================================
-    🚀 Jeter Backend Service Configurations 🚀
-    ========================================
-            PORT         : ${port}
-            Server Type  : ${appConfig.serverType}
-    ========================================
+    ============================
+    🚀 Service Configurations 🚀
+    ============================
+        PORT         : ${port}
+        SERVER TYPE  : ${appConfig.serverType}
+    ============================
+            ${warnings.length > 0 ? warnings.map((warning) => `\n    ${warning}`).join('') : ''}
     `);
     } catch (error) {
-        console.error(`❌ Jeter Backend Service startup aborted due to ${error}`);
+        console.error(`❌ Service startup aborted due to ${error}`);
         process.exit(1);
     }
 }

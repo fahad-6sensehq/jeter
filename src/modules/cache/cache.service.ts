@@ -1,17 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Redis } from 'ioredis';
+import { appConfig } from '../../common/app.config.js';
+import { REDIS_CACHE_CLIENT } from './redis.providers.js';
 
 @Injectable()
-export class CacheService {
+export class CacheService implements OnModuleDestroy {
     private readonly logger = new Logger(CacheService.name);
-    private readonly namespace = 'beta:';
-    private readonly redisClient: Redis;
-    private readonly pubClient: Redis;
+    private readonly namespace = appConfig.namespace;
 
-    constructor() {
-        this.redisClient = new Redis({ host: 'localhost', port: 6379 });
-        this.pubClient = new Redis({ host: 'localhost', port: 6379 });
-    }
+    constructor(@Inject(REDIS_CACHE_CLIENT) private readonly redisClient: Redis) {}
 
     async get<T = any>(key: string): Promise<T | null> {
         const data = await this.redisClient.get(this.namespace + key);
@@ -79,11 +76,8 @@ export class CacheService {
         } while (cursor !== 0);
     }
 
-    // async publish(channel: string, message: any): Promise<number> {
-    //     const channelName = this.namespace + channel;
-    //     const serialized = JSON.stringify(message);
-    //     const subscribers = await this.pubClient.publish(channelName, serialized);
-    //     this.logger.log(`Published message to channel: ${channelName}, subscribers: ${subscribers}`);
-    //     return subscribers;
-    // }
+    async onModuleDestroy(): Promise<void> {
+        await this.redisClient.quit();
+        this.logger.log('CacheService Redis client disconnected');
+    }
 }
