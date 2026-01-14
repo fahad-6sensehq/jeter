@@ -1,13 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Redis } from 'ioredis';
 
 @Injectable()
 export class CacheService {
+    private readonly logger = new Logger(CacheService.name);
     private readonly namespace = 'beta:';
     private readonly redisClient: Redis;
+    private readonly pubClient: Redis;
 
     constructor() {
         this.redisClient = new Redis({ host: 'localhost', port: 6379 });
+        this.pubClient = new Redis({ host: 'localhost', port: 6379 });
     }
 
     async get<T = any>(key: string): Promise<T | null> {
@@ -76,25 +79,11 @@ export class CacheService {
         } while (cursor !== 0);
     }
 
-    // private normalize(obj: any): any {
-    //     if (!obj) return obj;
-
-    //     if (Array.isArray(obj)) return obj.map((o) => this.normalize(o));
-
-    //     if (obj?._id?.buffer) {
-    //         try {
-    //             obj._id = Buffer.from(Object.values(obj._id.buffer)).toString('hex');
-    //         } catch {
-    //             // do nothing
-    //         }
-    //     }
-
-    //     if (typeof obj === 'object') {
-    //         for (const key of Object.keys(obj)) {
-    //             obj[key] = this.normalize(obj[key]);
-    //         }
-    //     }
-
-    //     return obj;
+    // async publish(channel: string, message: any): Promise<number> {
+    //     const channelName = this.namespace + channel;
+    //     const serialized = JSON.stringify(message);
+    //     const subscribers = await this.pubClient.publish(channelName, serialized);
+    //     this.logger.log(`Published message to channel: ${channelName}, subscribers: ${subscribers}`);
+    //     return subscribers;
     // }
 }

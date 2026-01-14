@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Redis Pub/Sub Test</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                max-width: 1200px;
+                margin: 50px auto;
+                padding: 20px;
+                background: #f5f5f5;
+            }
+            .container {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 20px;
+            }
+            .panel {
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+            h2 {
+                margin-top: 0;
+                color: #333;
+            }
+            input,
+            button,
+            textarea {
+                width: 100%;
+                padding: 10px;
+                margin: 5px 0;
+                border: 1px solid #ddd;
+                border-radius: 4px;
+                box-sizing: border-box;
+            }
+            button {
+                background: #007bff;
+                color: white;
+                border: none;
+                cursor: pointer;
+                font-weight: bold;
+            }
+            button:hover {
+                background: #0056b3;
+            }
+            button:disabled {
+                background: #ccc;
+                cursor: not-allowed;
+            }
+            .status {
+                padding: 10px;
+                margin: 10px 0;
+                border-radius: 4px;
+            }
+            .status.connected {
+                background: #d4edda;
+                color: #155724;
+            }
+            .status.disconnected {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .messages {
+                height: 400px;
+                overflow-y: auto;
+                border: 1px solid #ddd;
+                padding: 10px;
+                background: #f9f9f9;
+                border-radius: 4px;
+            }
+            .message {
+                padding: 8px;
+                margin: 5px 0;
+                background: white;
+                border-left: 3px solid #007bff;
+                border-radius: 3px;
+            }
+            .message-time {
+                font-size: 0.8em;
+                color: #666;
+            }
+            textarea {
+                min-height: 100px;
+                font-family: monospace;
+            }
+        </style>
+    </head>
+    <body>
+        <h1>Redis Pub/Sub Real-Time Communication Test</h1>
+
+        <div class="container">
+            <!-- Subscribe Panel -->
+            <div class="panel">
+                <h2>Subscribe to Channel</h2>
+                <input
+                    type="text"
+                    id="subscribeChannel"
+                    placeholder="Channel name (e.g., notifications)"
+                    value="notifications"
+                />
+                <button id="subscribeBtn" onclick="subscribe()">Subscribe</button>
+                <button id="unsubscribeBtn" onclick="unsubscribe()" disabled>Unsubscribe</button>
+                <div id="subscribeStatus" class="status disconnected">Disconnected</div>
+                <h3>Received Messages:</h3>
+                <div id="messages" class="messages"></div>
+            </div>
+
+            <!-- Publish Panel -->
+            <div class="panel">
+                <h2>Publish to Channel</h2>
+                <input
+                    type="text"
+                    id="publishChannel"
+                    placeholder="Channel name (e.g., notifications)"
+                    value="notifications"
+                />
+                <textarea
+                    id="publishMessage"
+                    placeholder='Message (JSON format, e.g., {"text": "Hello World", "timestamp": "2024-01-01"})'
+                >
+{"text": "Hello from Pub/Sub!", "timestamp": "2024-01-14"}</textarea
+                >
+                <button onclick="publish()">Publish Message</button>
+                <div id="publishStatus"></div>
+            </div>
+        </div>
+
+        <script>
+            const API_BASE = 'http://localhost:9090/cache'; // Adjust port if needed
+            let eventSource = null;
+
+            function subscribe() {
+                const channel = document.getElementById('subscribeChannel').value;
+                if (!channel) {
+                    alert('Please enter a channel name');
+                    return;
+                }
+
+                if (eventSource) {
+                    unsubscribe();
+                }
+
+                const url = `${API_BASE}/subscribe/${channel}`;
+                eventSource = new EventSource(url);
+
+                eventSource.onopen = () => {
+                    document.getElementById('subscribeStatus').textContent = `Connected to channel: ${channel}`;
+                    document.getElementById('subscribeStatus').className = 'status connected';
+                    document.getElementById('subscribeBtn').disabled = true;
+                    document.getElementById('unsubscribeBtn').disabled = false;
+                    addMessage('System', `Connected to channel: ${channel}`, 'info');
+                };
+
+                eventSource.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        addMessage(channel, data, 'message');
+                    } catch (e) {
+                        addMessage(channel, event.data, 'message');
+                    }
+                };
+
+                eventSource.onerror = (error) => {
+                    console.error('SSE Error:', error);
+                    document.getElementById('subscribeStatus').textContent = 'Connection error';
+                    document.getElementById('subscribeStatus').className = 'status disconnected';
+                    addMessage('System', 'Connection error occurred', 'error');
+                };
+            }
+
+            function unsubscribe() {
+                if (eventSource) {
+                    eventSource.close();
+                    eventSource = null;
+                    document.getElementById('subscribeStatus').textContent = 'Disconnected';
+                    document.getElementById('subscribeStatus').className = 'status disconnected';
+                    document.getElementById('subscribeBtn').disabled = false;
+                    document.getElementById('unsubscribeBtn').disabled = true;
+                    addMessage('System', 'Disconnected from channel', 'info');
+                }
+            }
+
+            async function publish() {
+                const channel = document.getElementById('publishChannel').value;
+                const messageText = document.getElementById('publishMessage').value;
+
+                if (!channel || !messageText) {
+                    alert('Please enter both channel and message');
+                    return;
+                }
+
+                let message;
+                try {
+                    message = JSON.parse(messageText);
+                } catch (e) {
+                    message = messageText;
+                }
+
+                try {
+                    const response = await fetch(`${API_BASE}/publish/${channel}`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(message),
+                    });
+
+                    const result = await response.json();
+                    document.getElementById('publishStatus').innerHTML =
+                        `<div class="status connected">Published! Subscribers: ${result.subscribers}</div>`;
+                } catch (error) {
+                    document.getElementById('publishStatus').innerHTML =
+                        `<div class="status disconnected">Error: ${error.message}</div>`;
+                }
+            }
+
+            function addMessage(channel, data, type) {
+                const messagesDiv = document.getElementById('messages');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message';
+
+                const time = new Date().toLocaleTimeString();
+                const dataStr = typeof data === 'object' ? JSON.stringify(data, null, 2) : data;
+
+                messageDiv.innerHTML = `
+                <div class="message-time">[${time}] ${channel}</div>
+                <pre style="margin: 5px 0; white-space: pre-wrap;">${dataStr}</pre>
+            `;
+
+                messagesDiv.appendChild(messageDiv);
+                messagesDiv.scrollTop = messagesDiv.scrollHeight;
+            }
+        </script>
+    </body>
+</html>
