@@ -7,6 +7,7 @@ import { RoleModule } from './modules/rbac/role/role.module.js';
 import { RolePermissionModule } from './modules/rbac/rolePermission/rolePermission.module.js';
 import { UserRoleModule } from './modules/rbac/userRole/userRole.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { CacheModule } from './modules/cache/cache.module.js';
 
 @Module({
     imports: [
@@ -18,6 +19,7 @@ import { UsersModule } from './modules/users/users.module.js';
         RoleModule,
         RolePermissionModule,
         UserRoleModule,
+        CacheModule,
     ],
 })
 export class AppModule {}

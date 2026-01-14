@@ -5,6 +5,7 @@ import { ConstructResponseObject } from '../../common/instances/constructRespons
 import { ExceptionHelper } from '../../common/instances/exception.helper.js';
 import { EventsService } from '../../modules/events/events.service.js';
 import { PrismaService } from '../../modules/prisma/prisma.service.js';
+import { CacheService } from '../cache/cache.service.js';
 
 @Injectable()
 export class UsersService {
@@ -13,6 +14,7 @@ export class UsersService {
     constructor(
         private readonly prisma: PrismaService,
         private readonly eventsService: EventsService,
+        private readonly cacheService: CacheService,
     ) {}
 
     async createUser(createUserDto: any) {
@@ -128,5 +130,28 @@ export class UsersService {
                 password: true,
             },
         });
+    }
+
+    async findAll() {
+        const cachedUsers = await this.cacheService.get('users');
+
+        if (cachedUsers) {
+            this.logger.log('Users fetched from cache');
+            return cachedUsers;
+        }
+
+        const users = await this.prisma.user.findMany({
+            select: {
+                id: true,
+                email: true,
+                createdAt: true,
+                updatedAt: true,
+            },
+        });
+
+        await this.cacheService.set('users', users);
+        this.logger.log('Users fetched from database');
+
+        return users;
     }
 }
