@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UsersService } from '../../modules/users/users.service.js';
 import { appConfig } from '../app.config.js';
 import { NestHelper } from '../instances/NestHelper.js';
+import { RolePermissions } from '../rolePermissions/index.js';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
@@ -32,7 +33,7 @@ export class PermissionGuard implements CanActivate {
         }
 
         const payload: any = this.jwt.decode(token);
-        if (!payload || !payload.id || !payload.email) {
+        if (!payload || !payload.sub || !payload.email) {
             throw new UnauthorizedException('Invalid token payload');
         }
 
@@ -41,35 +42,58 @@ export class PermissionGuard implements CanActivate {
         // Use token scopes if available
         let userPermissions: Set<string> = new Set();
         let inScopes: boolean = false;
-        if (Array.isArray(payload.permissions)) {
-            userPermissions = new Set(payload.permissions);
-            inScopes = permissions.some((perm) => userPermissions.has(perm));
+        const rolePermissions = RolePermissions();
 
-            if (inScopes) {
-                request.user = {
-                    id: payload.id,
-                    email: payload.email,
-                    roleName: payload.roleName,
-                };
-                return true;
+        for (const role of rolePermissions) {
+            if (role.name === payload.role) {
+                userPermissions = new Set(role.permissions);
+                inScopes = permissions.some((perm) => userPermissions.has(perm));
+                break;
             }
         }
 
-        // Fallback: Fetch user from DB
-        const user: any = await this.usersService.findByEmailWithRole(payload.email);
-        if (!user) throw new UnauthorizedException();
-
-        userPermissions = new Set(user.permissions);
-        inScopes = permissions.some((perm) => userPermissions.has(perm));
-
-        if (!inScopes) throw new ForbiddenException();
+        if (!inScopes) {
+            throw new ForbiddenException('You are not authorized to access this resource');
+        }
 
         request.user = {
-            id: user.id,
-            email: user.email,
-            roleName: user.userRole.roleName,
+            id: payload.sub,
+            email: payload.email,
+            role: payload.role,
+            sessionId: payload.sessionId,
         };
 
         return true;
+
+        // if (Array.isArray(payload.permissions)) {
+        //     userPermissions = new Set(payload.permissions);
+        //     inScopes = permissions.some((perm) => userPermissions.has(perm));
+
+        //     if (inScopes) {
+        //         request.user = {
+        //             id: payload.id,
+        //             email: payload.email,
+        //             roleName: payload.roleName,
+        //         };
+        //         return true;
+        //     }
+        // }
+
+        // Fallback: Fetch user from DB
+        // const user: any = await this.usersService.findByEmailWithRole(payload.email);
+        // if (!user) throw new UnauthorizedException();
+
+        // userPermissions = new Set(user.permissions);
+        // inScopes = permissions.some((perm) => userPermissions.has(perm));
+
+        // if (!inScopes) throw new ForbiddenException();
+
+        // request.user = {
+        //     id: user.id,
+        //     email: user.email,
+        //     roleName: user.userRole.roleName,
+        // };
+
+        // return true;
     }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, Req } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 
 @Controller('auth')
@@ -16,7 +16,7 @@ export class AuthController {
     }
 
     @Post('login')
-    async login(@Body() loginDto: any) {
-        return this.authService.login(loginDto);
+    async login(@Req() request: Request) {
+        return this.authService.login(request);
     }
 }

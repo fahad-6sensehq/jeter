@@ -4,7 +4,6 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import 'dotenv/config';
 import { AppModule } from './app.module.js';
 import { appConfig } from './common/app.config.js';
-import { LoggerInterceptor } from './common/interceptor/logger.interceptor.js';
 
 async function bootstrap() {
     try {
@@ -15,7 +14,6 @@ async function bootstrap() {
 
         app.enableCors();
         app.useGlobalPipes(new ValidationPipe());
-        app.useGlobalInterceptors(new LoggerInterceptor());
 
         const config = new DocumentBuilder()
             .setTitle('Jeter Backend')

@@ -1,26 +1,40 @@
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { appConfig } from '../app.config.js';
+import { generateUUID } from '../utils/generateUUID.js';
+import { ONE_HOUR_IN_SECONDS, THREE_DAYS_IN_SECONDS } from './global.constants.js';
 
 export class AuthHelper {
     private static jwtService = new JwtService();
 
-    static generateToken = (user: any, accessTokenExpiresIn: number, refreshTokenExpiresIn: number) => {
-        const accessToken = this.generateAccessToken(user, accessTokenExpiresIn);
-        const refreshToken = this.generateRefreshToken(user, refreshTokenExpiresIn);
-        return { accessToken: accessToken, refreshToken: refreshToken };
+    static generateToken = (user: any) => {
+        const sessionId = generateUUID();
+
+        const accessToken = this.generateAccessToken(user, ONE_HOUR_IN_SECONDS, sessionId);
+        const refreshToken = this.generateRefreshToken(user, THREE_DAYS_IN_SECONDS, sessionId);
+        return { accessToken, refreshToken, sessionId };
     };
 
-    static generateAccessToken = (user: any, accessTokenExpiresIn: number): string => {
+    static generateAccessToken = (user: any, accessTokenExpiresIn: number, sessionId: string): string => {
         return this.jwtService.sign(
-            { email: user.email, id: user.id, permissions: user.permissions },
+            {
+                sub: user.id,
+                email: user.email,
+                role: user.role,
+                sessionId: sessionId,
+            },
             { expiresIn: accessTokenExpiresIn, secret: appConfig.jwtSecret },
         );
     };
 
-    static generateRefreshToken = (user: any, refreshTokenExpiresIn: number): string => {
+    static generateRefreshToken = (user: any, refreshTokenExpiresIn: number, sessionId: string): string => {
         return this.jwtService.sign(
-            { email: user.email, id: user.id },
+            {
+                sub: user.id,
+                email: user.email,
+                sessionId: sessionId,
+                lastLogin: user.lastLogin,
+            },
             { expiresIn: refreshTokenExpiresIn, secret: appConfig.jwtSecret },
         );
     };

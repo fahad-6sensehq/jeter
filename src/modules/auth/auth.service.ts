@@ -1,8 +1,10 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
 import { RoleType } from '../../common/enums/role.enum.js';
 import { AuthHelper } from '../../common/instances/auth.helper.js';
 import { ConstructObjectFromDto } from '../../common/instances/constructObjectFromDTO.js';
 import { UsersService } from '../users/users.service.js';
+import { LoginDto } from './dto/login.dto.js';
 
 @Injectable()
 export class AuthService {
@@ -20,14 +22,16 @@ export class AuthService {
         return await this.usersService.createUser(user);
     }
 
-    async login(loginDto: any) {
-        const isValidUser = await this.usersService.isValidUser(loginDto.email);
+    async login(request: Request) {
+        const loginDto = plainToInstance(LoginDto, request.body) as LoginDto;
 
-        if (!isValidUser) {
+        const validateCredentials = await this.usersService.validateCredentials(loginDto.email);
+
+        if (!validateCredentials) {
             throw new UnauthorizedException('Invalid email or password');
         }
 
-        const isValidPassword = await AuthHelper.isPasswordMatched(loginDto.password, isValidUser.password);
+        const isValidPassword = await AuthHelper.isPasswordMatched(loginDto.password, validateCredentials.password);
 
         if (!isValidPassword) {
             throw new UnauthorizedException('Invalid email or password');
@@ -35,13 +39,15 @@ export class AuthService {
 
         const user = await this.usersService.findByEmailWithRole(loginDto.email);
 
-        const accessTokenExpiresIn = 1 * 60 * 60; // 1 hour
-        const refreshTokenExpiresIn = 1 * 24 * 60 * 60; // 1 days
+        const { accessToken, refreshToken, sessionId } = AuthHelper.generateToken(user);
 
-        const token = AuthHelper.generateToken(user, accessTokenExpiresIn, refreshTokenExpiresIn);
+        // Attach sessionId to request for interceptor to use
+        (request as any).sessionId = sessionId;
+
+        await this.usersService.updateLastLogin(user.id);
 
         return {
-            token,
+            token: { accessToken, refreshToken },
             user,
         };
     }

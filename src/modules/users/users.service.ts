@@ -67,15 +67,15 @@ export class UsersService {
                                 name: true,
                                 description: true,
                                 status: true,
-                                rolePermission: {
-                                    select: {
-                                        permission: {
-                                            select: {
-                                                name: true,
-                                            },
-                                        },
-                                    },
-                                },
+                                // rolePermission: {
+                                //     select: {
+                                //         permission: {
+                                //             select: {
+                                //                 name: true,
+                                //             },
+                                //         },
+                                //     },
+                                // },
                             },
                         },
                     },
@@ -92,13 +92,13 @@ export class UsersService {
         }
 
         const role = user.userRole.role;
-        const rolePermissions = role.rolePermission;
+        // const rolePermissions = role.rolePermission;
 
-        if (!rolePermissions || rolePermissions.length === 0) {
-            ExceptionHelper.badRequestException('Role has no permissions assigned.');
-        }
+        // if (!rolePermissions || rolePermissions.length === 0) {
+        //     ExceptionHelper.badRequestException('Role has no permissions assigned.');
+        // }
 
-        const permissionNames = rolePermissions.map((rp) => rp.permission.name);
+        // const permissionNames = rolePermissions.map((rp) => rp.permission.name);
 
         // Destructure to exclude userRole from the response
         const { userRole, ...userWithoutRole } = user;
@@ -106,7 +106,7 @@ export class UsersService {
         return {
             ...userWithoutRole,
             role: role.name,
-            permissions: permissionNames,
+            // permissions: permissionNames,
         };
     }
 
@@ -121,7 +121,7 @@ export class UsersService {
         return user ? true : false;
     }
 
-    async isValidUser(email: string): Promise<any> {
+    async validateCredentials(email: string): Promise<any> {
         return await this.prisma.user.findUnique({
             where: { email },
             select: {
@@ -153,5 +153,12 @@ export class UsersService {
         this.logger.log('Users fetched from database');
 
         return users;
+    }
+
+    async updateLastLogin(userId: string) {
+        await this.prisma.user.update({
+            where: { id: userId },
+            data: { lastLogin: new Date() },
+        });
     }
 }
