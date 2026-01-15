@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
-import { EventsService } from './events.service.js';
+import { QueueModule } from '../queue/queue.module.js';
+import { EventProcessor } from './event.processor.js';
 import { EventsController } from './events.controller.js';
+import { EventsService } from './events.service.js';
 
 @Module({
-  controllers: [EventsController],
-  providers: [EventsService],
-  exports: [EventsService],
+    imports: [QueueModule],
+    controllers: [EventsController],
+    providers: [EventsService, EventProcessor],
+    exports: [EventsService, EventProcessor],
 })
 export class EventsModule {}

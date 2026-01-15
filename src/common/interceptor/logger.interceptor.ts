@@ -41,7 +41,7 @@ export class LoggerInterceptor implements NestInterceptor {
                     userAgent: req.headers['user-agent'],
                 };
 
-                this.logger.log(logPayload);
+                // this.logger.log(logPayload);
             }),
         );
     }
