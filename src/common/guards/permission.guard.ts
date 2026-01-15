@@ -1,41 +1,17 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JwtService } from '@nestjs/jwt';
-import { UsersService } from '../../modules/users/users.service.js';
-import { appConfig } from '../app.config.js';
-import { NestHelper } from '../instances/NestHelper.js';
+import { AuthHelper } from '../instances/auth.helper.js';
 import { RolePermissions } from '../rolePermissions/index.js';
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
-    constructor(
-        private reflector: Reflector,
-        private jwt: JwtService,
-        private readonly usersService: UsersService,
-    ) {}
+    constructor(private reflector: Reflector) {}
 
     async canActivate(context: ExecutionContext): Promise<boolean> {
         const permissions = this.reflector.get<string[]>('permissions', context.getHandler());
 
         const request = context.switchToHttp().getRequest();
-        const authHeader = request.headers.authorization;
-
-        if (NestHelper.getInstance().isEmpty(authHeader) || !authHeader.startsWith('Bearer ')) {
-            throw new UnauthorizedException();
-        }
-
-        const token = authHeader.split(' ')[1];
-
-        try {
-            this.jwt.verify(token, { secret: appConfig.jwtSecret });
-        } catch {
-            throw new UnauthorizedException('Invalid token');
-        }
-
-        const payload: any = this.jwt.decode(token);
-        if (!payload || !payload.sub || !payload.email) {
-            throw new UnauthorizedException('Invalid token payload');
-        }
+        const payload = AuthHelper.extractAndValidateToken(request);
 
         if (!permissions) return true;
 

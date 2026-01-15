@@ -1,8 +1,10 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { appConfig } from '../app.config.js';
 import { generateUUID } from '../utils/generateUUID.js';
 import { ONE_HOUR_IN_SECONDS, THREE_DAYS_IN_SECONDS } from './global.constants.js';
+import { NestHelper } from './NestHelper.js';
 
 export class AuthHelper {
     private static jwtService = new JwtService();
@@ -58,4 +60,31 @@ export class AuthHelper {
 
         return errors.length > 0 ? errors : [];
     };
+
+    static extractAndValidateToken(request: any): any {
+        const authHeader = request.headers.authorization;
+
+        if (!authHeader) {
+            throw new UnauthorizedException('Authorization header is missing or invalid');
+        }
+
+        if (NestHelper.getInstance().isEmpty(authHeader) || !authHeader.startsWith('Bearer ')) {
+            throw new UnauthorizedException('Authorization header is missing or invalid');
+        }
+
+        const token = authHeader.split(' ')[1];
+
+        try {
+            this.jwtService.verify(token, { secret: appConfig.jwtSecret });
+        } catch {
+            throw new UnauthorizedException('Invalid token');
+        }
+
+        const payload: any = this.jwtService.decode(token);
+        if (!payload || !payload.sub || !payload.email) {
+            throw new UnauthorizedException('Invalid token payload');
+        }
+
+        return payload;
+    }
 }
