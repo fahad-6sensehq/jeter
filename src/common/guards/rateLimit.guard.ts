@@ -19,17 +19,23 @@ export class RateLimitGuard extends ThrottlerGuard {
             tracker = request.ip;
         }
 
-        const payload = AuthHelper.extractAndValidateToken(request);
-        const role = payload?.role as RoleType;
-
+        // Try to extract and validate token for authenticated users
+        // If no token or invalid token, treat as unauthenticated (public route)
+        // Default limit for unauthenticated users
         let limit = 5;
         let ttl = 60000;
 
-        if (role === RoleType.ADMIN) {
-            limit = 100;
-        } else if (role === RoleType.USER) {
-            limit = 10;
-        }
+        try {
+            const payload = AuthHelper.extractAndValidateToken(request);
+            const role = payload?.role as RoleType;
+
+            // Apply role-based limits for authenticated users
+            if (role === RoleType.ADMIN) {
+                limit = 100;
+            } else if (role === RoleType.USER) {
+                limit = 10;
+            }
+        } catch {}
 
         const originalGetTracker = (this as any).getTracker.bind(this);
         (this as any).getTracker = async () => tracker;
