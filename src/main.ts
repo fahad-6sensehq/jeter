@@ -31,8 +31,8 @@ async function bootstrap() {
         if (!appConfig.namespace) {
             warnings.push('⚠️  WARNING: NAMESPACE is not set');
         }
-        if (!appConfig.serverType) {
-            warnings.push('⚠️  WARNING: SERVER_TYPE is not set');
+        if (!appConfig.server) {
+            warnings.push('⚠️  WARNING: SERVER is not set');
         }
 
         console.log(`
@@ -40,7 +40,7 @@ async function bootstrap() {
     🚀 Service Configurations 🚀
     ============================
         PORT         : ${port}
-        SERVER TYPE  : ${appConfig.serverType}
+        SERVER       : ${appConfig.server}
     ============================
             ${warnings.length > 0 ? warnings.map((warning) => `\n    ${warning}`).join('') : ''}
     `);

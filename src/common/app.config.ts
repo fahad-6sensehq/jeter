@@ -3,20 +3,20 @@ dotenv.config();
 
 export interface IConfig {
     port: number;
-    serverType: string;
+    server: string;
     jwtSecret: string;
     namespace: string;
 }
 
 const getAppConfig = (): IConfig => {
     const port = 9090;
-    const serverType = process.env.SERVER_TYPE || 'beta';
+    const server = process.env.SERVER || '';
     const jwtSecret = process.env.JWT_SECRET || 'secret';
-    const namespace = serverType === 'prod' ? 'prod:' : 'beta:';
+    const namespace = server === 'prod' ? 'prod:' : 'beta:';
 
     return {
         port,
-        serverType,
+        server,
         jwtSecret,
         namespace,
     };

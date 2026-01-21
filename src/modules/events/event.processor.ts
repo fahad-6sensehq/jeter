@@ -10,7 +10,6 @@ export class EventProcessor extends WorkerHost {
     async process(job: Job) {
         switch (job.name) {
             case 'create-event':
-                this.logger.log(`Creating event ${job.data.name}`);
                 this.createEventJob(job);
                 return;
             default:
@@ -18,8 +17,8 @@ export class EventProcessor extends WorkerHost {
         }
     }
 
-    private async createEventJob(job: Job) {
-        this.logger.log(`Creating event ${job.data.name}`);
+    async createEventJob(job: Job) {
+        this.logger.log(`Job ID: ${job.id}`);
         return;
     }
 }

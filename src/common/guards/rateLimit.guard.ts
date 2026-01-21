@@ -1,12 +1,17 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Request } from 'express';
+import { appConfig } from '../app.config.js';
 import { RoleType } from '../enums/role.enum.js';
 import { AuthHelper } from '../instances/auth.helper.js';
 
 @Injectable()
 export class RateLimitGuard extends ThrottlerGuard {
     async canActivate(context: ExecutionContext): Promise<boolean> {
+        if (appConfig.server !== 'prod') {
+            return true;
+        }
+
         const request = context.switchToHttp().getRequest<Request>();
 
         let tracker = 'unknown';
