@@ -3,6 +3,7 @@ import { plainToInstance } from 'class-transformer';
 import { RoleType } from '../../common/enums/role.enum.js';
 import { AuthHelper } from '../../common/instances/auth.helper.js';
 import { ConstructObjectFromDto } from '../../common/instances/constructObjectFromDTO.js';
+import { MAX_ACTIVE_SESSIONS } from '../../common/instances/global.constants.js';
 import { UsersService } from '../users/users.service.js';
 import { LoginDto } from './dto/login.dto.js';
 
@@ -25,7 +26,7 @@ export class AuthService {
     async login(request: Request) {
         const loginDto = plainToInstance(LoginDto, request.body) as LoginDto;
 
-        const validateCredentials = await this.usersService.validateCredentials(loginDto.email);
+        const validateCredentials = await this.usersService.validateCredentialsAndActiveSessions(loginDto.email);
 
         if (!validateCredentials) {
             throw new UnauthorizedException('Invalid email or password');
@@ -37,14 +38,15 @@ export class AuthService {
             throw new UnauthorizedException('Invalid email or password');
         }
 
+        if (validateCredentials._count.userSession >= MAX_ACTIVE_SESSIONS) {
+            throw new UnauthorizedException('Maximum number of sessions reached');
+        }
+
         const user = await this.usersService.findByEmailWithRole(loginDto.email);
 
         const { accessToken, refreshToken, sessionId } = AuthHelper.generateToken(user);
 
-        // Attach sessionId to request for interceptor to use
-        (request as any).sessionId = sessionId;
-
-        await this.usersService.updateLastLogin(user.id);
+        await this.usersService.updateLastLoginAndActiveSessions(request as Request, user.id, sessionId);
 
         return {
             token: { accessToken, refreshToken },

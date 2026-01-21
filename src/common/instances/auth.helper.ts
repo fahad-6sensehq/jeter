@@ -14,6 +14,7 @@ export class AuthHelper {
 
         const accessToken = this.generateAccessToken(user, ONE_HOUR_IN_SECONDS, sessionId);
         const refreshToken = this.generateRefreshToken(user, THREE_DAYS_IN_SECONDS, sessionId);
+        
         return { accessToken, refreshToken, sessionId };
     };
 

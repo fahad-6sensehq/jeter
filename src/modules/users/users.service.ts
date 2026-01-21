@@ -3,6 +3,7 @@ import { PrismaClient } from 'generated/prisma/client.js';
 import { ConstructObjectFromDto } from '../../common/instances/constructObjectFromDTO.js';
 import { ConstructResponseObject } from '../../common/instances/constructResponseObject.js';
 import { ExceptionHelper } from '../../common/instances/exception.helper.js';
+import { UserAgentHelper } from '../../common/instances/userAgent.helper.js';
 import { EventsService } from '../../modules/events/events.service.js';
 import { PrismaService } from '../../modules/prisma/prisma.service.js';
 import { CacheService } from '../cache/cache.service.js';
@@ -121,15 +122,22 @@ export class UsersService {
         return user ? true : false;
     }
 
-    async validateCredentials(email: string): Promise<any> {
-        return await this.prisma.user.findUnique({
+    async validateCredentialsAndActiveSessions(email: string): Promise<any> {
+        const user = await this.prisma.user.findUnique({
             where: { email },
             select: {
                 id: true,
                 email: true,
                 password: true,
+                _count: {
+                    select: {
+                        userSession: true,
+                    },
+                },
             },
         });
+
+        return user;
     }
 
     async findAll() {
@@ -155,10 +163,24 @@ export class UsersService {
         return users;
     }
 
-    async updateLastLogin(userId: string) {
-        await this.prisma.user.update({
-            where: { id: userId },
-            data: { lastLogin: new Date() },
-        });
+    async updateLastLoginAndActiveSessions(req: Request, userId: string, sessionId: string) {
+        const deviceIp = (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() || (req as any).ip;
+        const deviceUserAgent = (req as any).headers['user-agent'] || '';
+        const { deviceBrowser, deviceOs } = UserAgentHelper.parseDeviceUserAgent(deviceUserAgent);
+        
+        try {
+            await Promise.all([
+                this.prisma.user.update({
+                    where: { id: userId },
+                    data: { lastLogin: new Date() },
+                }),
+                this.prisma.userSession.create({
+                    data: { userId, sessionId, deviceIp, deviceUserAgent, deviceBrowser, deviceOs, createdAt: new Date(), updatedAt: new Date() },
+                }),
+            ]);
+        } catch (error) {
+            this.logger.error(`Error updating last login and active sessions: ${error instanceof Error ? error.message : String(error)}`);
+            throw error;
+        }
     }
 }

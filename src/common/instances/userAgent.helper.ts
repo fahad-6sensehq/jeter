@@ -1,49 +1,45 @@
 export class UserAgentHelper {
-    static parseUserAgent(userAgent: string | undefined): {
-        browser: string | null;
-        os: string | null;
+    static parseDeviceUserAgent(userAgent: string): {
+        deviceBrowser?: string;
+        deviceOs?: string;
     } {
-        if (!userAgent) {
-            return { browser: null, os: null };
-        }
-
-        let browser: string | null = null;
-        let os: string | null = null;
+        let deviceBrowser: string | undefined = undefined;
+        let deviceOs: string | undefined = undefined;
 
         // Parse Browser
         if (userAgent.includes('Chrome') && !userAgent.includes('Edg') && !userAgent.includes('OPR')) {
-            browser = 'Chrome';
+            deviceBrowser = 'Chrome';
         } else if (userAgent.includes('Firefox')) {
-            browser = 'Firefox';
+            deviceBrowser = 'Firefox';
         } else if (userAgent.includes('Safari') && !userAgent.includes('Chrome')) {
-            browser = 'Safari';
+            deviceBrowser = 'Safari';
         } else if (userAgent.includes('Edg')) {
-            browser = 'Edge';
+            deviceBrowser = 'Edge';
         } else if (userAgent.includes('OPR')) {
-            browser = 'Opera';
+            deviceBrowser = 'Opera';
         } else if (userAgent.includes('MSIE') || userAgent.includes('Trident')) {
-            browser = 'Internet Explorer';
+            deviceBrowser = 'Internet Explorer';
         }
 
         // Parse OS
         if (userAgent.includes('Windows NT 10.0')) {
-            os = 'Windows 10';
+            deviceOs = 'Windows 10';
         } else if (userAgent.includes('Windows NT 6.3')) {
-            os = 'Windows 8.1';
+            deviceOs = 'Windows 8.1';
         } else if (userAgent.includes('Windows NT 6.2')) {
-            os = 'Windows 8';
+            deviceOs = 'Windows 8';
         } else if (userAgent.includes('Windows NT 6.1')) {
-            os = 'Windows 7';
+            deviceOs = 'Windows 7';
         } else if (userAgent.includes('Mac OS X')) {
-            os = 'macOS';
+            deviceOs = 'macOS';
         } else if (userAgent.includes('Linux')) {
-            os = 'Linux';
+            deviceOs = 'Linux';
         } else if (userAgent.includes('Android')) {
-            os = 'Android';
+            deviceOs = 'Android';
         } else if (userAgent.includes('iOS') || userAgent.includes('iPhone') || userAgent.includes('iPad')) {
-            os = 'iOS';
+            deviceOs = 'iOS';
         }
 
-        return { browser, os };
+        return { deviceBrowser, deviceOs };
     }
 }

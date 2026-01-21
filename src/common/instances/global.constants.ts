@@ -4,3 +4,5 @@ export const THIRTY_MINUTES_IN_SECONDS = 30 * 60; // 30 minutes
 export const ONE_HOUR_IN_SECONDS = 60 * 60; // 1 hour
 export const ONE_DAY_IN_SECONDS = 24 * 60 * 60; // 1 day
 export const THREE_DAYS_IN_SECONDS = 3 * 24 * 60 * 60; // 3 days
+
+export const MAX_ACTIVE_SESSIONS = 3; // Maximum number of active sessions per user
