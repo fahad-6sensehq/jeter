@@ -1,7 +1,7 @@
 import { UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
-import { appConfig } from '../app.config.js';
+import { appConfig } from '../config/app.config.js';
 import { generateUUID } from '../utils/generateUUID.js';
 import { ONE_HOUR_IN_SECONDS, THREE_DAYS_IN_SECONDS } from './global.constants.js';
 import { NestHelper } from './NestHelper.js';
@@ -14,7 +14,7 @@ export class AuthHelper {
 
         const accessToken = this.generateAccessToken(user, ONE_HOUR_IN_SECONDS, sessionId);
         const refreshToken = this.generateRefreshToken(user, THREE_DAYS_IN_SECONDS, sessionId);
-        
+
         return { accessToken, refreshToken, sessionId };
     };
 

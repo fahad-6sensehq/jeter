@@ -9,6 +9,6 @@ import { SubscriberService } from './subscriber.service.js';
 @Module({
     controllers: [CacheController],
     providers: [...redisProviders, CacheService, PublisherService, SubscriberService],
-    exports: [CacheService, PublisherService, SubscriberService],
+    exports: [CacheService, PublisherService, SubscriberService, ...redisProviders],
 })
 export class CacheModule {}

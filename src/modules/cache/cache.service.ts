@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Redis } from 'ioredis';
-import { appConfig } from '../../common/app.config.js';
+import { appConfig } from '../../common/config/app.config.js';
 import { REDIS_CACHE_CLIENT } from './redis.providers.js';
 
 @Injectable()

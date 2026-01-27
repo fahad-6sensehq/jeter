@@ -1,7 +1,7 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Request } from 'express';
-import { appConfig } from '../app.config.js';
+import { appConfig } from '../config/app.config.js';
 import { RoleType } from '../enums/role.enum.js';
 import { AuthHelper } from '../instances/auth.helper.js';
 
